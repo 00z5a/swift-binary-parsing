@@ -303,4 +303,25 @@ struct SlicingTests {
       #expect(value4 == 4)
     }
   }
+
+  @Test func subscriptCollectionSliceWithRange() throws {
+    let slice = buffer[4...]
+    var range = try slice.withParserSpan { input in
+      try input.seek(toRelativeOffset: 2)
+      return try input.sliceRange(byteCount: 4)
+    }
+    #expect(try slice[range].elementsEqual([0, 4, 0, 5]))
+    // The first bytes of the slice come before its `startIndex`
+    range = try slice.withParserSpan { input in
+      try input.sliceRange(byteCount: 2)
+    }
+    #expect(try slice[range].elementsEqual([0, 3]))
+    // The whole slice
+    range = slice.withParserSpan { $0.parserRange }
+    #expect(try slice[range] == slice)
+    // A range that's longer than the slice
+    #expect(throws: ParsingError.self) {
+      try buffer[14...][range]
+    }
+  }
 }

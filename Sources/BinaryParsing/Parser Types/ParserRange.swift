@@ -50,15 +50,20 @@ public struct ParserRange: Hashable, Sendable {
 extension RandomAccessCollection<UInt8> where Index == Int {
   /// Accesses the subsequence of this collection described by the given range,
   /// throwing an error if the range is outside the collection's bounds.
+  ///
+  /// The bounds of a parser range are offsets from the start of the collection,
+  /// not indices, so a range parsed from a slice selects bytes of that slice.
   public subscript(_ range: ParserRange) -> SubSequence {
     get throws(ParsingError) {
-      let validRange = startIndex...endIndex
-      guard validRange.contains(range.lowerBound),
-        validRange.contains(range.upperBound)
+      let validOffsets = 0...count
+      guard validOffsets.contains(range.lowerBound),
+        validOffsets.contains(range.upperBound)
       else {
         throw ParsingError(status: .invalidValue, location: range.lowerBound)
       }
-      return self[range.range]
+      let lower = index(startIndex, offsetBy: range.lowerBound)
+      let upper = index(startIndex, offsetBy: range.upperBound)
+      return self[lower..<upper]
     }
   }
 }
